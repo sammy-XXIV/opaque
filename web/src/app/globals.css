@@ -1,0 +1,125 @@
+@import "tailwindcss";
+
+:root {
+  --bg-paper: #fafafa;
+  --bg-surface: #ffffff;
+  --ink: #070707;
+  --ink-muted: #5c5c58;
+  --border-hairline: #e2e2dd;
+  --border-strong: #0a0a0a;
+  --glitch-cyan: #00e5c3;
+  --glitch-magenta: #ff2a85;
+  --verified: #059669;
+  --danger: #dc2626;
+}
+
+@theme inline {
+  --color-background: var(--bg-paper);
+  --color-foreground: var(--ink);
+  --font-display: var(--font-bebas-neue);
+  --font-mono: var(--font-jetbrains-mono);
+  --font-sans: var(--font-inter);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background-color: var(--bg-paper);
+  color: var(--ink);
+  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-family: var(--font-bebas-neue), Impact, sans-serif;
+  letter-spacing: 0.04em;
+}
+
+.font-mono {
+  font-family: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle architectural grid paper backdrop */
+.bg-dossier-grid {
+  background-color: #fafafa;
+  background-image:
+    linear-gradient(to right, rgba(10, 10, 10, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(10, 10, 10, 0.035) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* Horizontal scanline dither pattern */
+.scanlines-subtle {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.06) 0px,
+    rgba(255, 255, 255, 0.06) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+@keyframes glitch-shift {
+  0%, 92%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  94% {
+    transform: translate3d(-2px, 0, 0);
+  }
+  96% {
+    transform: translate3d(2px, 0, 0);
+  }
+  98% {
+    transform: translate3d(-1px, 0, 0);
+  }
+}
+
+@keyframes scan-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes rgb-flicker {
+  0%, 88%, 100% {
+    opacity: 0.85;
+    transform: translateX(0);
+  }
+  90% {
+    opacity: 1;
+    transform: translateX(-1.5px);
+  }
+  93% {
+    opacity: 0.6;
+    transform: translateX(1.5px);
+  }
+}
+
+.animate-glitch-subtle {
+  animation: glitch-shift 4.8s steps(2, end) infinite;
+}
+
+.animate-scan-sweep {
+  animation: scan-sweep 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.animate-rgb-fringe {
+  animation: rgb-flicker 3.6s steps(2, end) infinite;
+}
+
+/* Glitch text hover effect for Bebas Neue headers */
+.glitch-hover {
+  position: relative;
+}
+.glitch-hover:hover {
+  text-shadow:
+    -1.5px 0 var(--glitch-cyan),
+    1.5px 0 var(--glitch-magenta);
+}
