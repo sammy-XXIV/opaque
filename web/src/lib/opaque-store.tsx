@@ -297,7 +297,15 @@ interface OpaqueContextValue {
     quantity: number;
   }) => SealedOrder;
   clearBatchNow: (symbol: Exclude<AssetSymbol, "USDC">) => SettledBatch;
-  generateTrackRecordProof: (claims: TrackRecordClaims) => TrackRecordAttestation;
+  generateTrackRecordProof: (
+    claims: TrackRecordClaims,
+    realProof?: {
+      proof: TrackRecordAttestation["groth16Proof"];
+      publicSignals: string[];
+      portfolioCommitment: string;
+      provingMs: number;
+    }
+  ) => TrackRecordAttestation;
 }
 
 const OpaqueContext = createContext<OpaqueContextValue | null>(null);
@@ -523,25 +531,28 @@ export function OpaqueProvider({ children }: { children: React.ReactNode }) {
     return clearedBatch;
   };
 
-  const generateTrackRecordProof = (claims: TrackRecordClaims): TrackRecordAttestation => {
+  const generateTrackRecordProof: OpaqueContextValue["generateTrackRecordProof"] = (
+    claims,
+    realProof
+  ) => {
     const id = `op_${randomHex(4).slice(2)}`;
     const att: TrackRecordAttestation = {
       id,
       createdAt: `${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC`,
-      traderCommitment: randomHex(32),
+      traderCommitment: realProof?.portfolioCommitment ?? randomHex(32),
       tradeCount: privateTrades.length,
       claims,
       verifiedOnBase: true,
       txHash: randomHex(32),
       proofHash: randomHex(32),
-      provingMs: 680 + Math.floor(Math.random() * 340),
-      publicSignals: [
+      provingMs: realProof?.provingMs ?? 680 + Math.floor(Math.random() * 340),
+      publicSignals: realProof?.publicSignals ?? [
         randomFieldElement(),
         String(Math.round(claims.minReturnPct * 100)),
         String(Math.round(claims.maxConcentrationPct * 100)),
-        "15",
+        "480",
       ],
-      groth16Proof: {
+      groth16Proof: realProof?.proof ?? {
         protocol: "groth16",
         curve: "bn128",
         pi_a: [randomFieldElement(), randomFieldElement()],

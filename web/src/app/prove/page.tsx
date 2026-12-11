@@ -9,6 +9,7 @@ import {
   TrackRecordAttestation,
   useOpaque,
 } from "@/lib/opaque-store";
+import { proveTrackRecordInBrowser } from "@/lib/zk-prover";
 
 export default function ProvePage() {
   const { privateTrades, portfolioStats, generateTrackRecordProof } = useOpaque();
@@ -21,6 +22,7 @@ export default function ProvePage() {
   const [proveCleanBook, setProveCleanBook] = useState(true);
 
   const [isProving, setIsProving] = useState(false);
+  const [proveError, setProveError] = useState<string | null>(null);
   const [attestation, setAttestation] = useState<TrackRecordAttestation | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -37,17 +39,38 @@ export default function ProvePage() {
   const handleGenerateProof = async () => {
     if (!canProve) return;
     setIsProving(true);
+    setProveError(null);
     setAttestation(null);
-    await new Promise((r) => setTimeout(r, 900));
-    const result = generateTrackRecordProof({
-      proveReturn,
-      minReturnPct,
-      proveConcentration,
-      maxConcentrationPct,
-      proveCleanBook,
-    });
-    setAttestation(result);
-    setIsProving(false);
+    try {
+      const claims = {
+        proveReturn,
+        minReturnPct,
+        proveConcentration,
+        maxConcentrationPct,
+        proveCleanBook,
+      };
+      const real = await proveTrackRecordInBrowser({
+        trades: privateTrades,
+        startingEquity: portfolioStats.startingEquity,
+        claims,
+      });
+      if (!real.verifiedLocally) {
+        throw new Error("Groth16 local verification failed");
+      }
+      const result = generateTrackRecordProof(claims, {
+        proof: real.proof,
+        publicSignals: real.publicSignals,
+        portfolioCommitment: real.portfolioCommitment,
+        provingMs: real.provingMs,
+      });
+      setAttestation(result);
+    } catch (err) {
+      setProveError(
+        err instanceof Error ? err.message : "Circuit constraint check failed"
+      );
+    } finally {
+      setIsProving(false);
+    }
   };
 
   const handleCopyLink = () => {
@@ -192,6 +215,12 @@ export default function ProvePage() {
             >
               {isProving ? "GENERATING GROTH16 PROOF..." : "GENERATE ZK PROOF"}
             </button>
+
+            {proveError && (
+              <div className="border border-[#DC2626] bg-red-50 p-3 font-mono text-xs text-[#DC2626]">
+                {proveError}
+              </div>
+            )}
           </div>
 
           {attestation && (

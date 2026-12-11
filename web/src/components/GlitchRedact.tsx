@@ -185,10 +185,10 @@ export function GlitchRedact({
         onClick={onClick}
         role={onClick ? "button" : undefined}
         tabIndex={onClick ? 0 : undefined}
-        className={`group relative inline-flex items-center justify-center align-middle select-none ${
+        className={`group relative inline-flex items-center justify-center align-baseline select-none ${
           onClick ? "cursor-pointer" : ""
         } ${className}`}
-        style={{ minWidth: "6.5rem", height: "1.65em" }}
+        style={{ minWidth: label ? "5.5rem" : "1.15em", height: "0.92em", transform: "translateY(0.06em)" }}
         title={onClick ? "Click to decrypt locally" : "Encrypted state (euint256)"}
       >
         <svg

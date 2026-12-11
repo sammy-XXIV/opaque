@@ -18,20 +18,20 @@ export default function HomePage() {
           PRIVATE TOKENIZED EQUITIES ON BASE
         </p>
 
-        <h1 className="font-display mt-4 text-6xl leading-[0.88] tracking-[0.02em] sm:text-8xl lg:text-[7.25rem]">
-          TRADE IN THE{" "}
+        <h1 className="font-display mt-4 text-6xl leading-[0.9] tracking-[0.02em] sm:text-8xl lg:text-[7.25rem]">
+          PRIVATE EXECUTION.
+          <br />
+          PU
           <GlitchRedact
             variant="inline"
             seed={17}
-            label="DARK"
             revealed={peekLocal}
             onClick={() => setPeekLocal((v) => !v)}
-            className="mx-1"
+            className="mx-[0.04em]"
           >
-            <span className="border-b-4 border-[#059669] px-1">DARK</span>
+            <span className="border-b-4 border-[#059669]">BLI</span>
           </GlitchRedact>
-          .<br />
-          PROVE IN THE LIGHT.
+          C PROOF.
         </h1>
 
         <div className="mt-10 grid grid-cols-1 gap-8 border-t border-[#0A0A0A] pt-8 lg:grid-cols-12 lg:items-end">

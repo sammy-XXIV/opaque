@@ -5,20 +5,34 @@ import { Suspense, useState } from "react";
 import { CheckCircle2, RefreshCw, ShieldCheck } from "lucide-react";
 import { GlitchRedact } from "@/components/GlitchRedact";
 import { useOpaque } from "@/lib/opaque-store";
+import { verifyTrackRecordInBrowser } from "@/lib/zk-prover";
 
 function VerifyDossierContent() {
   const params = useParams<{ id: string }>();
   const { attestations } = useOpaque();
   const [reVerifying, setReVerifying] = useState(false);
-  const [localVerifiedAt, setLocalVerifiedAt] = useState<string | null>(null);
+  const [localVerifyStatus, setLocalVerifyStatus] = useState<string | null>(null);
 
   const attestation = attestations[params.id] ?? attestations["op_7f3a9c21"];
 
   const handleLocalReverify = async () => {
     setReVerifying(true);
-    await new Promise((r) => setTimeout(r, 550));
-    setLocalVerifiedAt(new Date().toTimeString().slice(0, 8));
-    setReVerifying(false);
+    setLocalVerifyStatus(null);
+    try {
+      const ok = await verifyTrackRecordInBrowser(
+        attestation.groth16Proof,
+        attestation.publicSignals
+      );
+      setLocalVerifyStatus(
+        ok
+          ? `BN254 PAIRING VALID @ ${new Date().toTimeString().slice(0, 8)}`
+          : "PAIRING CHECK FAILED (DEMO SEED — GENERATE LIVE PROOF IN /PROVE)"
+      );
+    } catch {
+      setLocalVerifyStatus("VERIFIER ARTIFACT NOT LOADED");
+    } finally {
+      setReVerifying(false);
+    }
   };
 
   return (
@@ -99,10 +113,10 @@ function VerifyDossierContent() {
             {reVerifying ? "VERIFYING..." : "RE-VERIFY PROOF"}
           </button>
 
-          {localVerifiedAt && (
+          {localVerifyStatus && (
             <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#059669]">
               <CheckCircle2 className="h-4 w-4" />
-              VALID @ {localVerifiedAt}
+              {localVerifyStatus}
             </span>
           )}
         </div>

@@ -9,10 +9,12 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "circomlibjs": "^0.1.7",
     "lucide-react": "^1.90.0",
     "next": "16.5.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "snarkjs": "^0.8.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
