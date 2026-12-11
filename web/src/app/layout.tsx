@@ -35,20 +35,18 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${bebasNeue.variable} ${jetbrainsMono.variable} ${inter.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-dossier-grid text-[#070707]">
+      <body
+        suppressHydrationWarning
+        className="min-h-full flex flex-col bg-white text-[#070707]"
+      >
         <OpaqueProvider>
-          <Suspense fallback={<div className="h-16 border-b border-[#0A0A0A] bg-white" />}>
+          <Suspense fallback={<div className="h-14 border-b border-[#0A0A0A] bg-white" />}>
             <Navbar />
           </Suspense>
           <main className="flex-1">{children}</main>
-          <footer className="border-t border-[#0A0A0A] bg-white">
-            <div className="mx-auto flex max-w-7xl flex-col sm:flex-row items-center justify-between gap-2 px-6 py-4 font-mono text-[11px] text-neutral-500">
-              <span>OPAQUE PROTOCOL // SEALED-BID BATCH EXCHANGE ON BASE</span>
-              <span>ENCRYPTED STATE (INCO LIGHTNING) + GROTH16 ZK TRACK RECORDS</span>
-            </div>
-          </footer>
         </OpaqueProvider>
       </body>
     </html>
