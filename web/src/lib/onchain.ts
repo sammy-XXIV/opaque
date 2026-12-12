@@ -13,8 +13,13 @@ import {
   type Hex,
 } from "viem";
 import { baseSepolia } from "viem/chains";
+import { Attribution } from "ox/erc8021";
 import { DEPLOYED_CONTRACTS } from "./deployments";
 import type { AssetSymbol, TrackRecordAttestation } from "./opaque-store";
+
+// Base Builder Code (ERC-8021) appended to every tx's calldata for onchain attribution
+export const BUILDER_CODE = "bc_w43y6a45";
+export const DATA_SUFFIX = Attribution.toDataSuffix({ codes: [BUILDER_CODE] });
 
 export const ASSET_ID_ONCHAIN: Record<AssetSymbol, number> = {
   USDC: 0,
@@ -113,6 +118,7 @@ function getWalletClient(account: Address) {
     account,
     chain: baseSepolia,
     transport: custom(eth),
+    dataSuffix: DATA_SUFFIX,
   });
 }
 
