@@ -62,15 +62,21 @@ export default function ProvePage() {
       if (!real.verifiedLocally) {
         throw new Error("Groth16 local verification failed");
       }
+      let onchainId: string | undefined;
+      let txHash: string | undefined;
       if (isLiveWallet) {
-        const tx = await onchainSubmitTrackRecordProof(
+        const res = await onchainSubmitTrackRecordProof(
           walletAddress as Address,
           real.proof,
           real.publicSignals
         );
-        setOnchainTxHash(tx);
+        txHash = res.txHash;
+        onchainId = res.attestationId ?? undefined;
+        setOnchainTxHash(res.txHash);
       }
       const result = generateTrackRecordProof(claims, {
+        id: onchainId,
+        txHash,
         proof: real.proof,
         publicSignals: real.publicSignals,
         portfolioCommitment: real.portfolioCommitment,

@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { Address } from "viem";
-import { connectInjectedWallet } from "./onchain";
+import { connectInjectedWallet, fetchOnchainBalances } from "./onchain";
 
 export type AssetSymbol = "USDC" | "tNVDA" | "tAAPL" | "tTSLA" | "tSPY";
 
@@ -275,6 +275,7 @@ interface OpaqueContextValue {
   walletAddress: string;
   connectWallet: () => Promise<void>;
   toggleWallet: () => void;
+  refreshOnchainBalances: () => Promise<void>;
   publicBalances: Record<AssetSymbol, number>;
   shieldedBalances: Record<AssetSymbol, number>;
   notes: ShieldedNote[];
@@ -304,6 +305,8 @@ interface OpaqueContextValue {
   generateTrackRecordProof: (
     claims: TrackRecordClaims,
     realProof?: {
+      id?: string;
+      txHash?: string;
       proof: TrackRecordAttestation["groth16Proof"];
       publicSignals: string[];
       portfolioCommitment: string;
@@ -394,12 +397,24 @@ export function OpaqueProvider({ children }: { children: React.ReactNode }) {
     };
   }, [privateTrades]);
 
+  const refreshOnchainBalances = async (addrOverride?: Address) => {
+    const target = addrOverride ?? liveAddress;
+    if (!target) return;
+    try {
+      const live = await fetchOnchainBalances(target);
+      setPublicBalances(live);
+    } catch {
+      // keep current balances if RPC fails
+    }
+  };
+
   const connectWallet = async () => {
     try {
       const addr = await connectInjectedWallet();
       if (addr) {
         setLiveAddress(addr);
         setWalletConnected(true);
+        void refreshOnchainBalances(addr);
       } else {
         setWalletConnected((v) => !v);
       }
@@ -561,7 +576,7 @@ export function OpaqueProvider({ children }: { children: React.ReactNode }) {
     claims,
     realProof
   ) => {
-    const id = `op_${randomHex(4).slice(2)}`;
+    const id = realProof?.id ?? `op_${randomHex(4).slice(2)}`;
     const att: TrackRecordAttestation = {
       id,
       createdAt: `${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC`,
@@ -569,7 +584,7 @@ export function OpaqueProvider({ children }: { children: React.ReactNode }) {
       tradeCount: privateTrades.length,
       claims,
       verifiedOnBase: true,
-      txHash: randomHex(32),
+      txHash: realProof?.txHash ?? randomHex(32),
       proofHash: randomHex(32),
       provingMs: realProof?.provingMs ?? 680 + Math.floor(Math.random() * 340),
       publicSignals: realProof?.publicSignals ?? [
@@ -609,6 +624,7 @@ export function OpaqueProvider({ children }: { children: React.ReactNode }) {
         walletAddress,
         connectWallet,
         toggleWallet,
+        refreshOnchainBalances: () => refreshOnchainBalances(),
         publicBalances,
         shieldedBalances,
         notes,

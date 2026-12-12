@@ -51,7 +51,7 @@ export function Navbar() {
 
         <button
           onClick={toggleWallet}
-          className={`hidden sm:inline-flex items-center gap-2 border px-3 py-1 font-mono text-[11px] uppercase tracking-wider transition-colors cursor-pointer ${
+          className={`inline-flex items-center gap-2 border px-2.5 sm:px-3 py-1 font-mono text-[10px] sm:text-[11px] uppercase tracking-wider transition-colors cursor-pointer ${
             walletConnected
               ? "border-[#0A0A0A] bg-[#050505] text-white"
               : "border-[#0A0A0A] bg-white text-[#0A0A0A] hover:bg-[#050505] hover:text-white"
@@ -61,7 +61,7 @@ export function Navbar() {
           {isLiveWallet && <span className="h-2 w-2 rounded-full bg-[#00E5C3]" />}
           {isLiveWallet
             ? `${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}`
-            : "CONNECT WALLET"}
+            : "CONNECT"}
         </button>
       </div>
     </header>

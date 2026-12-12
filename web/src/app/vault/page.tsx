@@ -19,6 +19,7 @@ export default function VaultPage() {
     faucetMint,
     depositShielded,
     withdrawShielded,
+    refreshOnchainBalances,
   } = useOpaque();
 
   const [decrypted, setDecrypted] = useState(false);
@@ -38,6 +39,7 @@ export default function VaultPage() {
           amt,
           note.commitment as Hex
         );
+        await refreshOnchainBalances();
       } catch {
         // user cancelled tx; local note still shown
       }
@@ -47,7 +49,13 @@ export default function VaultPage() {
   const handleFaucet = async () => {
     if (isLiveWallet) {
       try {
-        await onchainFaucetMint(walletAddress as Address, depositAsset, depositAsset === "USDC" ? 50000 : 25);
+        await onchainFaucetMint(
+          walletAddress as Address,
+          depositAsset,
+          depositAsset === "USDC" ? 50000 : 25
+        );
+        await refreshOnchainBalances();
+        return;
       } catch {
         // user cancelled tx
       }
