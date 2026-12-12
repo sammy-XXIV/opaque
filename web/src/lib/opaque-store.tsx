@@ -1,6 +1,8 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import type { Address } from "viem";
+import { connectInjectedWallet } from "./onchain";
 
 export type AssetSymbol = "USDC" | "tNVDA" | "tAAPL" | "tTSLA" | "tSPY";
 
@@ -269,7 +271,9 @@ const INITIAL_ATTESTATION: TrackRecordAttestation = {
 
 interface OpaqueContextValue {
   walletConnected: boolean;
+  isLiveWallet: boolean;
   walletAddress: string;
+  connectWallet: () => Promise<void>;
   toggleWallet: () => void;
   publicBalances: Record<AssetSymbol, number>;
   shieldedBalances: Record<AssetSymbol, number>;
@@ -314,7 +318,9 @@ const STORAGE_KEY = "opaque_attestations_v1";
 
 export function OpaqueProvider({ children }: { children: React.ReactNode }) {
   const [walletConnected, setWalletConnected] = useState(true);
-  const walletAddress = "0x71C94A2F08B3E61D9A4E";
+  const [liveAddress, setLiveAddress] = useState<Address | null>(null);
+  const walletAddress = liveAddress ?? "0x71C94A2F08B3E61D9A4E";
+  const isLiveWallet = liveAddress !== null;
 
   const [publicBalances, setPublicBalances] = useState<Record<AssetSymbol, number>>({
     USDC: 45000,
@@ -388,7 +394,27 @@ export function OpaqueProvider({ children }: { children: React.ReactNode }) {
     };
   }, [privateTrades]);
 
-  const toggleWallet = () => setWalletConnected((v) => !v);
+  const connectWallet = async () => {
+    try {
+      const addr = await connectInjectedWallet();
+      if (addr) {
+        setLiveAddress(addr);
+        setWalletConnected(true);
+      } else {
+        setWalletConnected((v) => !v);
+      }
+    } catch {
+      setWalletConnected((v) => !v);
+    }
+  };
+
+  const toggleWallet = () => {
+    if (liveAddress) {
+      setLiveAddress(null);
+    } else {
+      void connectWallet();
+    }
+  };
 
   const faucetMint = (symbol: AssetSymbol) => {
     const mintAmount = symbol === "USDC" ? 50000 : 25;
@@ -579,7 +605,9 @@ export function OpaqueProvider({ children }: { children: React.ReactNode }) {
     <OpaqueContext.Provider
       value={{
         walletConnected,
+        isLiveWallet,
         walletAddress,
+        connectWallet,
         toggleWallet,
         publicBalances,
         shieldedBalances,

@@ -1,12 +1,17 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CheckCircle2, RefreshCw } from "lucide-react";
+import { CheckCircle2, ExternalLink, RefreshCw } from "lucide-react";
+import type { Address } from "viem";
 import { GlitchRedact } from "@/components/GlitchRedact";
+import { BASESCAN_SEPOLIA } from "@/lib/deployments";
+import { onchainClearBatch, onchainSubmitSealedOrder } from "@/lib/onchain";
 import { AssetSymbol, MARKET_ASSETS, useOpaque } from "@/lib/opaque-store";
 
 export default function TradePage() {
   const {
+    isLiveWallet,
+    walletAddress,
     epochId,
     epochSecondsLeft,
     sealedOrders,
@@ -23,6 +28,7 @@ export default function TradePage() {
   const [isEncrypting, setIsEncrypting] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
   const [lastCipherHandle, setLastCipherHandle] = useState<string | null>(null);
+  const [lastTxHash, setLastTxHash] = useState<string | null>(null);
 
   const activeAsset = useMemo(
     () => MARKET_ASSETS.find((m) => m.symbol === selectedSymbol)!,
@@ -48,22 +54,45 @@ export default function TradePage() {
     if (isNaN(p) || isNaN(q) || p <= 0 || q <= 0) return;
 
     setIsEncrypting(true);
-    await new Promise((r) => setTimeout(r, 450));
-    const ord = submitSealedOrder({
-      symbol: selectedSymbol,
-      side,
-      limitPrice: p,
-      quantity: q,
-    });
-    setLastCipherHandle(ord.ciphertextHandle);
-    setIsEncrypting(false);
+    setLastTxHash(null);
+    try {
+      if (isLiveWallet) {
+        const tx = await onchainSubmitSealedOrder(
+          walletAddress as Address,
+          selectedSymbol,
+          side,
+          p,
+          q
+        );
+        setLastTxHash(tx);
+      } else {
+        await new Promise((r) => setTimeout(r, 450));
+      }
+      const ord = submitSealedOrder({
+        symbol: selectedSymbol,
+        side,
+        limitPrice: p,
+        quantity: q,
+      });
+      setLastCipherHandle(ord.ciphertextHandle);
+    } finally {
+      setIsEncrypting(false);
+    }
   };
 
   const handleClearBatch = async () => {
     setIsClearing(true);
-    await new Promise((r) => setTimeout(r, 600));
-    clearBatchNow(selectedSymbol);
-    setIsClearing(false);
+    try {
+      if (isLiveWallet) {
+        const tx = await onchainClearBatch(walletAddress as Address, selectedSymbol);
+        setLastTxHash(tx);
+      } else {
+        await new Promise((r) => setTimeout(r, 600));
+      }
+      clearBatchNow(selectedSymbol);
+    } finally {
+      setIsClearing(false);
+    }
   };
 
   return (
@@ -245,8 +274,18 @@ export default function TradePage() {
               </button>
 
               {lastCipherHandle && (
-                <div className="bg-[#050505] p-3 font-mono text-[11px] text-[#00E5C3] truncate">
-                  SEALED: {lastCipherHandle}
+                <div className="bg-[#050505] p-3 font-mono text-[11px] text-[#00E5C3] space-y-1">
+                  <div className="truncate">SEALED: {lastCipherHandle}</div>
+                  {lastTxHash && (
+                    <a
+                      href={`${BASESCAN_SEPOLIA}/tx/${lastTxHash}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-white underline"
+                    >
+                      BASESCAN TX <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
                 </div>
               )}
             </div>

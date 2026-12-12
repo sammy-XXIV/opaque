@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { useState } from "react";
 import { CheckCircle2, Copy, ExternalLink, Eye, EyeOff, XCircle } from "lucide-react";
+import type { Address } from "viem";
 import { GlitchRedact } from "@/components/GlitchRedact";
+import { BASESCAN_SEPOLIA } from "@/lib/deployments";
+import { onchainSubmitTrackRecordProof } from "@/lib/onchain";
 import {
   RESTRICTED_TICKERS,
   TrackRecordAttestation,
@@ -12,7 +15,8 @@ import {
 import { proveTrackRecordInBrowser } from "@/lib/zk-prover";
 
 export default function ProvePage() {
-  const { privateTrades, portfolioStats, generateTrackRecordProof } = useOpaque();
+  const { isLiveWallet, walletAddress, privateTrades, portfolioStats, generateTrackRecordProof } =
+    useOpaque();
 
   const [showLocalLedger, setShowLocalLedger] = useState(false);
   const [proveReturn, setProveReturn] = useState(true);
@@ -24,6 +28,7 @@ export default function ProvePage() {
   const [isProving, setIsProving] = useState(false);
   const [proveError, setProveError] = useState<string | null>(null);
   const [attestation, setAttestation] = useState<TrackRecordAttestation | null>(null);
+  const [onchainTxHash, setOnchainTxHash] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   const returnPasses = portfolioStats.returnPct >= minReturnPct;
@@ -56,6 +61,14 @@ export default function ProvePage() {
       });
       if (!real.verifiedLocally) {
         throw new Error("Groth16 local verification failed");
+      }
+      if (isLiveWallet) {
+        const tx = await onchainSubmitTrackRecordProof(
+          walletAddress as Address,
+          real.proof,
+          real.publicSignals
+        );
+        setOnchainTxHash(tx);
       }
       const result = generateTrackRecordProof(claims, {
         proof: real.proof,
@@ -226,9 +239,21 @@ export default function ProvePage() {
           {attestation && (
             <div className="border-2 border-[#059669] bg-white p-5">
               <div className="flex items-center justify-between font-mono text-xs text-[#059669]">
-                <span className="font-semibold">VERIFIED ON BASE SEPOLIA</span>
+                <span className="font-semibold">
+                  {onchainTxHash ? "ATTESTED ON BASE SEPOLIA" : "GROTH16 VERIFIED LOCALLY"}
+                </span>
                 <span>{attestation.provingMs}ms</span>
               </div>
+              {onchainTxHash && (
+                <a
+                  href={`${BASESCAN_SEPOLIA}/tx/${onchainTxHash}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2 inline-flex items-center gap-1 font-mono text-[11px] text-[#050505] underline"
+                >
+                  VIEW BASE SEPOLIA TX <ExternalLink className="h-3 w-3" />
+                </a>
+              )}
               <div className="mt-4 flex gap-3">
                 <Link
                   href={`/verify/${attestation.id}`}

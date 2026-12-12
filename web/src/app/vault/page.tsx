@@ -2,13 +2,17 @@
 
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
+import type { Address, Hex } from "viem";
 import { GlitchRedact } from "@/components/GlitchRedact";
+import { onchainFaucetMint, onchainShieldDeposit } from "@/lib/onchain";
 import { AssetSymbol, useOpaque } from "@/lib/opaque-store";
 
 const ALL_ASSETS: AssetSymbol[] = ["USDC", "tNVDA", "tAAPL", "tTSLA", "tSPY"];
 
 export default function VaultPage() {
   const {
+    isLiveWallet,
+    walletAddress,
     publicBalances,
     shieldedBalances,
     notes,
@@ -21,11 +25,34 @@ export default function VaultPage() {
   const [depositAsset, setDepositAsset] = useState<AssetSymbol>("USDC");
   const [depositAmount, setDepositAmount] = useState("10000");
 
-  const handleDeposit = (e: React.FormEvent) => {
+  const handleDeposit = async (e: React.FormEvent) => {
     e.preventDefault();
     const amt = parseFloat(depositAmount);
     if (isNaN(amt) || amt <= 0) return;
-    depositShielded(depositAsset, amt);
+    const note = depositShielded(depositAsset, amt);
+    if (note && isLiveWallet) {
+      try {
+        await onchainShieldDeposit(
+          walletAddress as Address,
+          depositAsset,
+          amt,
+          note.commitment as Hex
+        );
+      } catch {
+        // user cancelled tx; local note still shown
+      }
+    }
+  };
+
+  const handleFaucet = async () => {
+    if (isLiveWallet) {
+      try {
+        await onchainFaucetMint(walletAddress as Address, depositAsset, depositAsset === "USDC" ? 50000 : 25);
+      } catch {
+        // user cancelled tx
+      }
+    }
+    ALL_ASSETS.forEach((s) => faucetMint(s));
   };
 
   return (
@@ -37,7 +64,7 @@ export default function VaultPage() {
 
         <div className="flex items-center gap-2">
           <button
-            onClick={() => ALL_ASSETS.forEach((s) => faucetMint(s))}
+            onClick={handleFaucet}
             className="border border-[#0A0A0A] px-3 py-2 font-mono text-xs uppercase hover:bg-neutral-100 cursor-pointer"
           >
             + FAUCET
